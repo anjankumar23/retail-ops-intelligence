@@ -1,1 +1,0 @@
-"""Retail operations analytics package."""
