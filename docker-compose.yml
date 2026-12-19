@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16
+    container_name: weatherpulse-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-weatherpulse}
+      POSTGRES_USER: ${POSTGRES_USER:-weatherpulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - weatherpulse_data:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-weatherpulse} -d ${POSTGRES_DB:-weatherpulse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  pipeline:
+    build: .
+    command: ["python", "-m", "src.pipeline"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-weatherpulse}:${POSTGRES_PASSWORD:-change_me_local_only}@db:5432/${POSTGRES_DB:-weatherpulse}
+      FORECAST_DAYS: ${FORECAST_DAYS:-3}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  dashboard:
+    build: .
+    command: ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-weatherpulse}:${POSTGRES_PASSWORD:-change_me_local_only}@db:5432/${POSTGRES_DB:-weatherpulse}
+    ports:
+      - "8501:8501"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  weatherpulse_data:
