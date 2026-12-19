@@ -126,14 +126,6 @@ ORDER BY started_at DESC
 LIMIT 10;
 ```
 
-## Interview explanation
-
-**Problem:** External APIs provide useful data, but applications need structured, validated, queryable data and a repeatable ingestion process.
-
-**Solution:** I built a batch pipeline that fetches hourly forecasts for multiple cities, stores the original JSON payloads for traceability, transforms and validates records, and loads them into PostgreSQL with an idempotent upsert.
-
-**Engineering decisions:** I separated extract/transform/load modules, preserved raw data for reprocessing, added validation before loading, used a unique key to prevent duplicates, and logged each pipeline run.
-
 ## Suggested next upgrades
 - Apache Airflow for scheduling, retries and dependency management
 - dbt for versioned SQL transformations and documentation
